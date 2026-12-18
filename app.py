@@ -7,6 +7,7 @@ import json
 import csv
 import io
 import uuid
+import random
 from datetime import datetime
 from file_importer import parse_questions_from_file
 from seed_biology import seed_sslc_biology
@@ -102,9 +103,15 @@ def init_db():
             duration_minutes INTEGER DEFAULT 30,
             max_tab_switches INTEGER DEFAULT 3,
             is_active INTEGER DEFAULT 1,
+            start_time TEXT DEFAULT '',
+            end_time TEXT DEFAULT '',
+            shuffle_questions INTEGER DEFAULT 1,
             created_at TEXT
         )
     """)
+    add_column_if_missing(cur, "exams", "start_time", "TEXT DEFAULT ''")
+    add_column_if_missing(cur, "exams", "end_time", "TEXT DEFAULT ''")
+    add_column_if_missing(cur, "exams", "shuffle_questions", "INTEGER DEFAULT 1")
 
     # Exam Sections table (Part A MCQ, Part B Short, Part C Long, with optional answer_any)
     cur.execute("""
@@ -482,13 +489,17 @@ def create_exam():
     batch_id = int(data.get("batch_id") or 1)
     duration_minutes = int(data.get("duration_minutes") or 30)
     max_tab_switches = int(data.get("max_tab_switches") or 3)
+    start_time = (data.get("start_time") or "").strip()
+    end_time = (data.get("end_time") or "").strip()
+    shuffle_questions = 1 if data.get("shuffle_questions", True) else 0
     sections = data.get("sections") or []
     question_ids = data.get("question_ids") or []
 
     db = get_db()
     cur = db.execute(
-        "INSERT INTO exams (title, subject, batch_id, duration_minutes, max_tab_switches, is_active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
-        (title, subject, batch_id, duration_minutes, max_tab_switches, datetime.now().isoformat(timespec="seconds")),
+        """INSERT INTO exams (title, subject, batch_id, duration_minutes, max_tab_switches, is_active, start_time, end_time, shuffle_questions, created_at)
+           VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)""",
+        (title, subject, batch_id, duration_minutes, max_tab_switches, start_time, end_time, shuffle_questions, datetime.now().isoformat(timespec="seconds")),
     )
     exam_id = cur.lastrowid
 
@@ -722,20 +733,29 @@ def student_dashboard():
     batch = dict(batch_row) if batch_row else {"id": 1, "name": "Class 7", "description": ""}
 
     exams_rows = db.execute("""
-        SELECT e.id, e.title, e.subject, e.duration_minutes, e.max_tab_switches, e.created_at,
+        SELECT e.id, e.title, e.subject, e.duration_minutes, e.max_tab_switches, e.start_time, e.end_time, e.shuffle_questions, e.created_at,
                (SELECT COUNT(*) FROM exam_questions eq WHERE eq.exam_id = e.id) AS question_count
         FROM exams e
         WHERE e.batch_id = ? AND e.is_active = 1
         ORDER BY e.id DESC
     """, (batch_id,)).fetchall()
+    now_iso = datetime.now().isoformat(timespec="minutes")
     exams = []
     for r in exams_rows:
         ed = dict(r)
         ed["total_marks"] = compute_exam_total_marks(db, r["id"])
+        st, et = ed.get("start_time") or "", ed.get("end_time") or ""
+        if st and now_iso < st:
+            ed["window_status"] = "upcoming"
+        elif et and now_iso > et:
+            ed["window_status"] = "closed"
+        else:
+            ed["window_status"] = "live"
         exams.append(ed)
 
     history_rows = db.execute("""
         SELECT r.rowid AS id, r.exam_id, r.score, r.total_marks, r.tab_switches, r.fullscreen_exits, r.copy_attempts, r.submitted_at,
+               r.answers_json,
                COALESCE(e.title, 'Practice Exam') AS exam_title,
                COALESCE(e.subject, 'General') AS subject
         FROM results r
@@ -743,7 +763,48 @@ def student_dashboard():
         WHERE r.username = ?
         ORDER BY r.rowid ASC
     """, (username,)).fetchall()
-    history = [dict(r) for r in history_rows]
+
+    # Compute chapter/topic-wise weak-topic analytics
+    topic_stats = {}
+    for hr in history_rows:
+        if not hr["exam_id"]:
+            continue
+        try:
+            ans_map = json.loads(hr["answers_json"] or "{}")
+        except Exception:
+            ans_map = {}
+        q_rows = db.execute("""
+            SELECT q.id, q.topic, q.subject, q.qtype, q.marks, q.answer
+            FROM questions q
+            JOIN exam_questions eq ON eq.question_id = q.id
+            WHERE eq.exam_id = ?
+        """, (hr["exam_id"],)).fetchall()
+        sub_rows = db.execute("SELECT q_id, awarded_marks FROM submissions WHERE result_rowid = ?", (hr["id"],)).fetchall()
+        subj_map = {sr["q_id"]: sr["awarded_marks"] for sr in sub_rows}
+        for qr in q_rows:
+            tname = (qr["topic"] or qr["subject"] or "General").strip()
+            qid_str = str(qr["id"])
+            u_ans = ans_map.get(qid_str)
+            if qr["qtype"] == "mcq":
+                earned = int(qr["marks"] or 1) if (u_ans and u_ans == qr["answer"]) else 0
+                possible = int(qr["marks"] or 1)
+            elif qr["id"] in subj_map and subj_map[qr["id"]] is not None:
+                earned = int(subj_map[qr["id"]])
+                possible = int(qr["marks"] or 1)
+            else:
+                continue
+            if tname not in topic_stats:
+                topic_stats[tname] = {"topic": tname, "earned": 0, "possible": 0}
+            topic_stats[tname]["earned"] += earned
+            topic_stats[tname]["possible"] += possible
+
+    topic_analytics = []
+    for t in topic_stats.values():
+        pct = round((t["earned"] / t["possible"]) * 100) if t["possible"] > 0 else 0
+        topic_analytics.append({**t, "percent": pct})
+    topic_analytics.sort(key=lambda x: x["percent"])
+
+    history = [{k: r[k] for k in r.keys() if k != "answers_json"} for r in history_rows]
     db.close()
 
     return jsonify({
@@ -754,6 +815,7 @@ def student_dashboard():
         },
         "exams": exams,
         "history": history,
+        "topic_analytics": topic_analytics,
     })
 
 
@@ -764,12 +826,21 @@ def get_exam(exam_id):
 
     db = get_db()
     exam_row = db.execute(
-        "SELECT id, title, subject, batch_id, duration_minutes, max_tab_switches, is_active FROM exams WHERE id = ?",
+        "SELECT id, title, subject, batch_id, duration_minutes, max_tab_switches, is_active, start_time, end_time, shuffle_questions FROM exams WHERE id = ?",
         (exam_id,),
     ).fetchone()
     if not exam_row or not exam_row["is_active"]:
         db.close()
         return jsonify({"error": "Exam not found or inactive"}), 404
+
+    now_iso = datetime.now().isoformat(timespec="minutes")
+    st, et = exam_row["start_time"] or "", exam_row["end_time"] or ""
+    if st and now_iso < st:
+        db.close()
+        return jsonify({"error": f"Exam has not started yet (starts at {st.replace('T', ' ')})"}), 403
+    if et and now_iso > et:
+        db.close()
+        return jsonify({"error": f"Exam window closed at {et.replace('T', ' ')}"}), 403
 
     sections = [dict(s) for s in db.execute(
         "SELECT id, name, instructions, answer_any FROM exam_sections WHERE exam_id = ? ORDER BY id ASC",
@@ -786,10 +857,45 @@ def get_exam(exam_id):
     """, (exam_id,)).fetchall()
     db.close()
 
+    q_list = [dict(r) for r in q_rows]
+    if exam_row["shuffle_questions"]:
+        # Shuffle MCQ options for every MCQ question
+        for qd in q_list:
+            if qd["qtype"] == "mcq":
+                opts = [qd["op1"], qd["op2"], qd["op3"], qd["op4"]]
+                non_empty = [o for o in opts if o]
+                random.shuffle(non_empty)
+                for idx_o, key in enumerate(["op1", "op2", "op3", "op4"]):
+                    qd[key] = non_empty[idx_o] if idx_o < len(non_empty) else None
+
+        # Shuffle questions within each section (keeping choice_group pairs together)
+        by_sec = {}
+        for qd in q_list:
+            by_sec.setdefault(qd["section_id"], []).append(qd)
+        shuffled_all = []
+        sec_order = [s["id"] for s in sections] if sections else list(by_sec.keys())
+        for sid in sec_order:
+            items = by_sec.get(sid, [])
+            units = []
+            cg_map = {}
+            for item in items:
+                cg = item.get("choice_group")
+                if cg:
+                    if cg not in cg_map:
+                        cg_map[cg] = []
+                        units.append(cg_map[cg])
+                    cg_map[cg].append(item)
+                else:
+                    units.append([item])
+            random.shuffle(units)
+            for u in units:
+                shuffled_all.extend(u)
+        q_list = shuffled_all
+
     return jsonify({
         "exam": dict(exam_row),
         "sections": sections,
-        "questions": [dict(r) for r in q_rows],
+        "questions": q_list,
     })
 
 

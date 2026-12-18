@@ -5,6 +5,7 @@ import {
   AlertTriangle, Bookmark, CheckCircle2, ChevronLeft, ChevronRight,
   Clock, Maximize2, Send, ShieldCheck
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 export default function Exam() {
   const { examId } = useParams();
@@ -340,8 +341,16 @@ export default function Exam() {
       {/* Main Split Pane */}
       <div className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Question Card */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-6">
-          <div className="space-y-4">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-6 overflow-hidden">
+          <AnimatePresence mode="wait">
+          <motion.div
+            key={q.id}
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -14 }}
+            transition={{ duration: 0.18 }}
+            className="space-y-4"
+          >
             {currentSec && (
               <div className="px-3 py-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 text-xs">
                 <span className="font-semibold text-indigo-700 dark:text-indigo-300">{currentSec.name}</span>
@@ -403,7 +412,8 @@ export default function Exam() {
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text"
               />
             )}
-          </div>
+          </motion.div>
+          </AnimatePresence>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">

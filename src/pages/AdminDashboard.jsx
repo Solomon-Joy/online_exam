@@ -4,9 +4,10 @@ import axios from 'axios';
 import {
   BarChart3, BookOpen, CheckCircle2, ClipboardList, Download,
   FileSpreadsheet, FolderKanban, ImagePlus, Layers, Plus,
-  Trash2, Users, AlertTriangle, ShieldAlert
+  Trash2, Users, AlertTriangle, ShieldAlert, Copy, Shuffle, Calendar
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import { toast as sonnerToast } from 'sonner';
 
 const KERALA_SUBJECTS = [
   'Maths', 'Physics', 'Chemistry', 'Biology',
@@ -38,6 +39,10 @@ export default function AdminDashboard() {
   const [examBatchId, setExamBatchId] = useState('');
   const [examDuration, setExamDuration] = useState('30');
   const [examMaxTabs, setExamMaxTabs] = useState('3');
+  const [examStartTime, setExamStartTime] = useState('');
+  const [examEndTime, setExamEndTime] = useState('');
+  const [shuffleQuestions, setShuffleQuestions] = useState(true);
+  const [resultExamFilter, setResultExamFilter] = useState('all');
   const [sections, setSections] = useState([
     { name: 'Part A – Objective (MCQ)', instructions: 'Answer all questions.', answer_any: '', question_ids: [] },
     { name: 'Part B – Short Answer', instructions: 'Answer any 2 questions.', answer_any: '2', question_ids: [] },
@@ -65,8 +70,7 @@ export default function AdminDashboard() {
   const [gradeInputs, setGradeInputs] = useState({});
 
   const notify = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
+    sonnerToast.success(msg);
   };
 
   const loadAll = async () => {
@@ -138,9 +142,14 @@ export default function AdminDashboard() {
       batch_id: Number(examBatchId) || 1,
       duration_minutes: Number(examDuration) || 30,
       max_tab_switches: Number(examMaxTabs) || 3,
+      start_time: examStartTime,
+      end_time: examEndTime,
+      shuffle_questions: shuffleQuestions,
       sections: nonEmptySections,
     }, { withCredentials: true });
     setExamTitle('');
+    setExamStartTime('');
+    setExamEndTime('');
     setSections((prev) => prev.map((s) => ({ ...s, question_ids: [] })));
     notify('Exam created with sections');
     loadAll();
@@ -409,6 +418,21 @@ export default function AdminDashboard() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1 flex items-center gap-1"><Calendar className="w-3 h-3" /> Window Start (optional)</label>
+                <input type="datetime-local" value={examStartTime} onChange={(e) => setExamStartTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1 flex items-center gap-1"><Calendar className="w-3 h-3" /> Window End (optional)</label>
+                <input type="datetime-local" value={examEndTime} onChange={(e) => setExamEndTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              </div>
+              <label className="flex items-center gap-2 text-xs font-medium cursor-pointer pt-4">
+                <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} className="accent-indigo-600 w-4 h-4" />
+                <Shuffle className="w-3.5 h-3.5 text-indigo-600" /> Shuffle Questions &amp; MCQ Options
+              </label>
+            </div>
+
             {/* Section Tabs */}
             <div className="space-y-3 border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50/50 dark:bg-slate-800/30">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -670,51 +694,145 @@ export default function AdminDashboard() {
             )}
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <ShieldAlert className="w-5 h-5 text-amber-600" />
-              <h2 className="font-display font-semibold text-base">All Student Results &amp; Anti-Malpractice Log</h2>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-slate-500 border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="py-2 pr-4">Student</th>
-                    <th className="py-2 pr-4">Class</th>
-                    <th className="py-2 pr-4">Exam</th>
-                    <th className="py-2 pr-4">Score</th>
-                    <th className="py-2 pr-4">Tab Switches</th>
-                    <th className="py-2 pr-4">Fullscreen Exits</th>
-                    <th className="py-2 pr-4">Copy Attempts</th>
-                    <th className="py-2">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {data.results.map((r) => (
-                    <tr key={r.id}>
-                      <td className="py-2.5 pr-4 font-medium">{r.full_name || r.username}</td>
-                      <td className="py-2.5 pr-4 text-slate-500">{r.batch_name}</td>
-                      <td className="py-2.5 pr-4">{r.exam_title}</td>
-                      <td className="py-2.5 pr-4 font-semibold tabular-nums">{r.score} / {r.total_marks || '-'}</td>
-                      <td className="py-2.5 pr-4">
-                        {r.tab_switches > 0 ? <span className="inline-flex items-center gap-1 text-xs text-amber-600 font-semibold"><AlertTriangle className="w-3.5 h-3.5" /> {r.tab_switches}</span> : '0'}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        {r.fullscreen_exits > 0 ? <span className="text-xs text-amber-600 font-semibold">{r.fullscreen_exits}</span> : '0'}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        {r.copy_attempts > 0 ? <span className="text-xs text-rose-600 font-semibold">{r.copy_attempts}</span> : '0'}
-                      </td>
-                      <td className="py-2.5">
-                        <button onClick={() => navigate(`/result/${r.id}`)} className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
-                          View Review
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+            {(() => {
+              const getSslcGrade = (score, total) => {
+                if (!total || total <= 0) return '-';
+                const pct = (score / total) * 100;
+                if (pct >= 90) return 'A+';
+                if (pct >= 80) return 'A';
+                if (pct >= 70) return 'B+';
+                if (pct >= 60) return 'B';
+                if (pct >= 50) return 'C+';
+                if (pct >= 40) return 'C';
+                if (pct >= 30) return 'D+';
+                return 'D';
+              };
+
+              const filteredResults = data.results
+                .filter((r) => resultExamFilter === 'all' || String(r.exam_id) === resultExamFilter)
+                .slice()
+                .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+              const exportRankCsv = () => {
+                const header = 'Rank,Student,Class,Exam,Score,Total Marks,Percent,SSLC Grade,Tab Switches,Fullscreen Exits,Copy Attempts\n';
+                const rows = filteredResults.map((r, i) => {
+                  const pct = r.total_marks > 0 ? Math.round((r.score / r.total_marks) * 100) : 0;
+                  const grade = getSslcGrade(r.score, r.total_marks);
+                  return [
+                    i + 1,
+                    `"${(r.full_name || r.username).replace(/"/g, '""')}"`,
+                    `"${r.batch_name}"`,
+                    `"${r.exam_title.replace(/"/g, '""')}"`,
+                    r.score,
+                    r.total_marks || 0,
+                    `${pct}%`,
+                    grade,
+                    r.tab_switches || 0,
+                    r.fullscreen_exits || 0,
+                    r.copy_attempts || 0,
+                  ].join(',');
+                });
+                const blob = new Blob([header + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'rank_list.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                notify('Rank list CSV downloaded');
+              };
+
+              const copyWhatsappSummary = async () => {
+                const examLabel = resultExamFilter === 'all'
+                  ? 'All Exams'
+                  : (data.exams.find((e) => String(e.id) === resultExamFilter)?.title || 'Exam');
+                const lines = [
+                  `*MASTERS TUITION CLASSES — RANK LIST*`,
+                  `*${examLabel}*`,
+                  '',
+                  ...filteredResults.map((r, i) => {
+                    const grade = getSslcGrade(r.score, r.total_marks);
+                    return `${i + 1}. ${r.full_name || r.username} — *${r.score}/${r.total_marks || '-'}* (Grade: ${grade})`;
+                  }),
+                ];
+                await navigator.clipboard.writeText(lines.join('\n'));
+                notify('WhatsApp rank summary copied to clipboard!');
+              };
+
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert className="w-5 h-5 text-amber-600" />
+                      <h2 className="font-display font-semibold text-base">Rank List &amp; Anti-Malpractice Log</h2>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={resultExamFilter}
+                        onChange={(e) => setResultExamFilter(e.target.value)}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                      >
+                        <option value="all">All Exams</option>
+                        {data.exams.map((ex) => (
+                          <option key={ex.id} value={String(ex.id)}>{ex.title}</option>
+                        ))}
+                      </select>
+                      <button onClick={exportRankCsv} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <Download className="w-3.5 h-3.5" /> Export CSV
+                      </button>
+                      <button onClick={copyWhatsappSummary} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                        <Copy className="w-3.5 h-3.5" /> Copy WhatsApp Summary
+                      </button>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                          <th className="py-2 pr-3">Rank</th>
+                          <th className="py-2 pr-4">Student</th>
+                          <th className="py-2 pr-4">Class</th>
+                          <th className="py-2 pr-4">Exam</th>
+                          <th className="py-2 pr-3">Score</th>
+                          <th className="py-2 pr-3">Grade</th>
+                          <th className="py-2 pr-3">Tabs</th>
+                          <th className="py-2 pr-3">FS Exits</th>
+                          <th className="py-2 pr-3">Copy</th>
+                          <th className="py-2">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {filteredResults.map((r, idx) => (
+                          <tr key={r.id}>
+                            <td className="py-2.5 pr-3 font-bold tabular-nums">#{idx + 1}</td>
+                            <td className="py-2.5 pr-4 font-medium">{r.full_name || r.username}</td>
+                            <td className="py-2.5 pr-4 text-slate-500">{r.batch_name}</td>
+                            <td className="py-2.5 pr-4">{r.exam_title}</td>
+                            <td className="py-2.5 pr-3 font-semibold tabular-nums">{r.score} / {r.total_marks || '-'}</td>
+                            <td className="py-2.5 pr-3 font-bold text-indigo-600 dark:text-indigo-400">{getSslcGrade(r.score, r.total_marks)}</td>
+                            <td className="py-2.5 pr-3">
+                              {r.tab_switches > 0 ? <span className="inline-flex items-center gap-1 text-xs text-amber-600 font-semibold"><AlertTriangle className="w-3.5 h-3.5" /> {r.tab_switches}</span> : '0'}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {r.fullscreen_exits > 0 ? <span className="text-xs text-amber-600 font-semibold">{r.fullscreen_exits}</span> : '0'}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {r.copy_attempts > 0 ? <span className="text-xs text-rose-600 font-semibold">{r.copy_attempts}</span> : '0'}
+                            </td>
+                            <td className="py-2.5">
+                              <button onClick={() => navigate(`/result/${r.id}`)} className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
+                                View Review
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

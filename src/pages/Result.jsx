@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowLeft, Award, CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
+import confetti from 'canvas-confetti';
+import { Badge } from '../components/ui/badge';
 
 export default function Result() {
   const { resultId } = useParams();
@@ -11,7 +14,14 @@ export default function Result() {
 
   useEffect(() => {
     axios.get(`/api/result/${resultId}/review`, { withCredentials: true })
-      .then((res) => setData(res.data))
+      .then((res) => {
+        setData(res.data);
+        const r = res.data.result;
+        const pct = r?.total_marks > 0 ? Math.round((r.score / r.total_marks) * 100) : 0;
+        if (pct >= 60) {
+          confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+        }
+      })
       .catch(() => navigate('/student'))
       .finally(() => setLoading(false));
   }, [resultId, navigate]);
@@ -35,7 +45,12 @@ export default function Result() {
         </button>
 
         {/* Summary Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-wrap items-center justify-between gap-4">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-wrap items-center justify-between gap-4"
+        >
           <div className="space-y-1">
             <div className="text-xs font-medium text-indigo-600 dark:text-indigo-400">{result.subject}</div>
             <h1 className="font-display text-2xl font-bold">{result.exam_title}</h1>
@@ -59,7 +74,7 @@ export default function Result() {
               <Award className="w-6 h-6" />
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Question-by-Question Review */}
         <div className="space-y-4">
