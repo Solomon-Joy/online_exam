@@ -1,0 +1,172 @@
+:root{
+    --bg-1: #0f2027;
+    --bg-2: #203a43;
+    --bg-3: #2c5364;
+    --card: rgba(255,255,255,0.95);
+    --muted: #7a8a92;
+    --accent: #4CAF50;
+    --accent-2: #2ecc71;
+}
+
+*{box-sizing:border-box}
+body{
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    margin:0; padding:0;
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2) 40%, var(--bg-3));
+    color:#102027;
+    min-height:100vh;
+    /*
+      Revamped UI styles
+      - improved typography, spacing, elevated cards
+      - clear primary/secondary actions
+      - accessible focus states and responsive grid
+    */
+
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+    :root{
+        --bg-1: #0e2327; /* softened deep teal */
+        --bg-2: #14343a; /* darker teal gradient stop */
+        --accent: #3fb37f; /* primary green */
+        --accent-2: #2aa06a; /* accent dark */
+        --card-bg: rgba(255,255,255,0.98);
+        --muted: #6b7a82;
+        --panel-shadow: 0 10px 30px rgba(2,6,23,0.28);
+        --glass: rgba(255,255,255,0.04);
+        --radius: 12px;
+        --max-width: 1100px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+        margin:0; padding:0;
+        background: linear-gradient(135deg, var(--bg-1), var(--bg-2) 50%);
+        color:#0f2a2a;
+        -webkit-font-smoothing:antialiased;
+    }
+
+    .container{
+        max-width:var(--max-width);
+        margin:28px auto;
+        padding:18px;
+    }
+
+    header{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        color:rgba(255,255,255,0.95);
+        margin-bottom:18px;
+    }
+
+    header h2{margin:0;font-size:1.45rem;font-weight:700}
+    header .subtitle{font-weight:500;font-size:0.95rem;color:rgba(255,255,255,0.85)}
+
+    .controls{display:flex;gap:10px;align-items:center}
+
+    /* Buttons */
+    .button{
+        display:inline-flex;align-items:center;gap:8px;
+        background: linear-gradient(180deg,var(--accent),var(--accent-2));
+        color:#fff;
+        padding:10px 14px;
+        border-radius:10px;
+        border:none;
+        cursor:pointer;
+        text-decoration:none;
+        box-shadow:0 8px 26px rgba(33,122,94,0.14);
+        transition:transform .12s ease, box-shadow .12s ease, opacity .12s;
+        font-weight:600;
+    }
+    .button:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(33,122,94,0.18)}
+    .button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.95);box-shadow:none}
+    .button.delete{background: linear-gradient(180deg,#ff6b6b,#ff4d4d)}
+
+    /* Page panels and forms */
+    .panel{
+        background:var(--card-bg);
+        padding:22px;border-radius:var(--radius);
+        box-shadow:var(--panel-shadow);
+    }
+
+    form{background:var(--card-bg);padding:22px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.18);width:100%;max-width:780px;margin:auto}
+    input[type=text],input[type=password],select,input[type=number],textarea{
+        width:100%;padding:14px;border-radius:12px;border:1px solid #e7eef2;margin-top:14px;background:#fff;resize:vertical;
+        transition:box-shadow .12s ease, transform .08s ease;
+    }
+    textarea{min-height:140px}
+    label{font-weight:600;color:var(--muted);font-size:0.95rem}
+    button[type=submit]{width:auto}
+
+    /* Two-column form rows for larger screens */
+    .row{display:flex;gap:12px}
+    .row .col{flex:1}
+
+    /* Questions grid for admin */
+    .questions-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:18px}
+    .question-card{background:linear-gradient(180deg,rgba(255,255,255,0.98),rgba(250,250,250,0.98));padding:18px;border-radius:12px;box-shadow:0 10px 28px rgba(2,6,23,0.12);position:relative;overflow:hidden;transition:transform .15s ease, box-shadow .15s ease}
+    .question-card:hover{transform:translateY(-8px);box-shadow:0 22px 48px rgba(2,6,23,0.18)}
+    .q-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .q-id{background:linear-gradient(90deg,#eef6f4,#dff0ea);padding:6px 12px;border-radius:10px;color:#0b3b2e;font-weight:700}
+    .q-text{font-weight:600;margin-bottom:10px;color:#102027}
+
+    .options{list-style:none;padding-left:0;margin:0 0 10px 0}
+    .options li{display:flex;align-items:center;padding:10px;border-radius:10px;background:#fbfcfd;margin:8px 0;border:1px solid #eef3f4;color:var(--muted);gap:10px}
+    .options li input{margin-right:10px}
+
+    /* subtle entrance */
+    .question-card{opacity:0;transform:translateY(8px);animation:cardIn .42s ease forwards}
+    @keyframes cardIn{to{opacity:1;transform:none}}
+
+    .answer{margin-top:8px;color:#0b3b2e}
+
+    .results-table{width:100%;background:var(--card-bg);padding:14px;border-radius:12px;box-shadow:0 8px 20px rgba(2,6,23,0.12)}
+    .results-table table{width:100%;border-collapse:collapse}
+    .results-table th,.results-table td{padding:10px;border-bottom:1px solid #eef3f4;text-align:left}
+    .results-table tr:nth-child(even){background:#fbfcfd}
+
+    /* Progress badge */
+    .progress{background:var(--glass);color:#fff;padding:8px 12px;border-radius:10px;margin-bottom:12px;font-weight:700;display:inline-block}
+
+    /* Submissions grading UI */
+    .submission-card .grade-form{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .submission-card .grade-form input[type=number]{padding:8px;border-radius:6px;border:1px solid #e6eef1}
+
+    .submission-card .q-text{color:#102027}
+
+    /* Focus & accessibility */
+    input:focus,select:focus,button:focus,textarea:focus{outline:3px solid rgba(63,179,127,0.14);outline-offset:2px}
+
+    /* responsive tweaks */
+    @media(max-width:900px){
+        .container{padding:14px}
+    }
+    @media(max-width:720px){
+        header{flex-direction:column;align-items:flex-start;gap:8px}
+        .row{flex-direction:column}
+        .question-card{padding:14px}
+        .button{padding:9px 10px}
+    }
+
+    /* subtle helper styles */
+    .muted{color:var(--muted)}
+    .small{font-size:0.9rem}
+
+    /* Icon sizing for Material Icons */
+    .material-icons{font-size:18px;vertical-align:middle}
+
+    /* increase spacing between form elements and groups */
+    .form-group{margin-top:14px}
+    .field-row{display:flex;gap:12px}
+    .field-row .col{flex:1}
+
+    /* input label with icon */
+    .label-icon{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-weight:600}
+
+    /* subtle button loading/hover animation */
+    .button:active{transform:translateY(-1px) scale(0.996)}
+
+

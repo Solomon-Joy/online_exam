@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Dashboard</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="container">
+        <h2>Master's Exam Portal</h2>
+        <div class="controls">
+            <a class="button" href="/exam"><span class="material-icons">play_circle</span>Take Exam</a>
+            <a class="button secondary" href="/logout"><span class="material-icons">logout</span>Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <h2>Welcome, {{ session['username'] }}</h2>
+        <p>Choose an action from above. Click <strong>Take Exam</strong> to begin.</p>
+    </main>
+</body>
+</html>

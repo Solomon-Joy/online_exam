@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Exam Result</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="container">
+        <h2>Master's Exam Portal</h2>
+        <div style="color:rgba(255,255,255,0.85);font-size:0.95rem;margin-top:6px">Exam Result</div>
+        <div class="controls">
+            <a class="button secondary" href="/student"><span class="material-icons">dashboard</span>Dashboard</a>
+            <a class="button secondary" href="/logout"><span class="material-icons">logout</span>Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="question-card panel" style="text-align:center">
+            <p style="font-size:1.1rem">Your Score: <strong>{{ score }}</strong></p>
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+                <a class="button" href="/student"><span class="material-icons">arrow_back</span>Back to Dashboard</a>
+                <a class="button secondary" href="/logout"><span class="material-icons">logout</span>Logout</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

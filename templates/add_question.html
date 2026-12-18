@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Question</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="container">
+        <h2>Master's Exam Portal</h2>
+        <div style="color:rgba(255,255,255,0.85);font-size:0.95rem;margin-top:6px">Add Question</div>
+        <div class="controls">
+            <a class="button" href="/admin">Back to Admin</a>
+            <a class="button" href="/logout">Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+    <form method="post" id="addQ" class="panel">
+        <h3 style="margin:0 0 10px 0">Add Question</h3>
+        <div class="form-group">
+            <label class="label-icon"><span class="material-icons">question_answer</span>Question</label>
+            <input name="question" placeholder="Question" required>
+        </div>
+
+        <div class="form-group field-row">
+            <div class="col">
+                <label class="label-icon"><span class="material-icons">category</span>Type</label>
+                <select name="qtype" id="qtype">
+                    <option value="mcq" selected>Multiple Choice</option>
+                    <option value="essay">Essay</option>
+                </select>
+            </div>
+            <div class="col" style="max-width:120px">
+                <label class="label-icon"><span class="material-icons">score</span>Marks</label>
+                <input name="marks" type="number" min="1" value="1">
+            </div>
+        </div>
+
+        <div id="mcqFields">
+            <div class="form-group field-row">
+                <div class="col"><input name="op1" placeholder="Option 1" required></div>
+                <div class="col"><input name="op2" placeholder="Option 2" required></div>
+            </div>
+            <div class="form-group field-row">
+                <div class="col"><input name="op3" placeholder="Option 3" required></div>
+                <div class="col"><input name="op4" placeholder="Option 4" required></div>
+            </div>
+            <div class="form-group">
+                <label class="label-icon"><span class="material-icons">check_circle</span>Correct Answer</label>
+                <input name="answer" placeholder="Correct Answer (enter exact option text)" required>
+            </div>
+        </div>
+
+        <div id="essayHint" style="display:none;margin-top:8px;color:var(--muted)">Essay questions require manual grading. Student response will be saved for review.</div>
+
+        <div class="form-group" style="display:flex;gap:8px;align-items:center">
+            <button class="button" type="submit"><span class="material-icons">add</span>Add Question</button>
+            <a class="button secondary" href="/admin"><span class="material-icons">arrow_back</span>Back</a>
+        </div>
+    </form>
+    </main>
+
+    <script>
+        const qtype = document.getElementById('qtype');
+        const mcqFields = document.getElementById('mcqFields');
+        const essayHint = document.getElementById('essayHint');
+        qtype.addEventListener('change', e => {
+            if (e.target.value === 'essay') {
+                mcqFields.style.display = 'none';
+                mcqFields.querySelectorAll('input').forEach(i => i.required = false);
+                essayHint.style.display = 'block';
+            } else {
+                mcqFields.style.display = 'block';
+                mcqFields.querySelectorAll('input').forEach(i => i.required = true);
+                essayHint.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

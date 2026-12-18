@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Exam</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="container">
+        <h2>Master's Exam Portal</h2>
+        <div class="controls">
+            <a class="button secondary" href="/student"><span class="material-icons">dashboard</span>Dashboard</a>
+            <a class="button secondary" href="/logout"><span class="material-icons">logout</span>Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="progress" id="progress">Answered: 0 / {{ questions|length }}</div>
+    <form method="post" id="examForm">
+        {% for q in questions %}
+        <div class="question-card" data-qid="{{ q[0] }}">
+            <p>{{ loop.index }}. {{ q[1] }} <span style="float:right;font-weight:700">Marks: {{ q[8] or 1 }}</span></p>
+            {% if q[7] == 'essay' %}
+                <textarea name="{{ q[0] }}" rows="6" placeholder="Write your answer here..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef1" required></textarea>
+            {% else %}
+            <ul class="options">
+                <li><label><input type="radio" name="{{ q[0] }}" value="{{ q[2] }}" required> {{ q[2] }}</label></li>
+                <li><label><input type="radio" name="{{ q[0] }}" value="{{ q[3] }}"> {{ q[3] }}</label></li>
+                <li><label><input type="radio" name="{{ q[0] }}" value="{{ q[4] }}"> {{ q[4] }}</label></li>
+                <li><label><input type="radio" name="{{ q[0] }}" value="{{ q[5] }}"> {{ q[5] }}</label></li>
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <button class="button" type="submit"><span class="material-icons">done_all</span>Submit Exam</button>
+    </form>
+    </main>
+
+    <script>
+        // simple progress indicator counting answered inputs
+        const form = document.getElementById('examForm');
+        const progress = document.getElementById('progress');
+        const total = {{ questions|length }};
+        function updateProgress(){
+            let answered = 0;
+            const cards = document.querySelectorAll('.question-card');
+            cards.forEach(c => {
+                const qid = c.getAttribute('data-qid');
+                const el = form.elements[qid];
+                if (!el) return;
+                if (el.type === 'radio' || el.length){
+                    // radio NodeList
+                    const options = form.querySelectorAll('[name="'+qid+'"]');
+                    for (let o of options){ if (o.checked){ answered++; break } }
+                } else if (el.tagName === 'TEXTAREA' || el.type === 'textarea' || el.tagName === 'INPUT'){
+                    if (el.value && el.value.trim()) answered++;
+                }
+            });
+            progress.textContent = 'Answered: ' + answered + ' / ' + total;
+        }
+        document.addEventListener('input', updateProgress);
+        document.addEventListener('change', updateProgress);
+        updateProgress();
+    </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="container">
+        <h2>Master's Exam Portal - Admin</h2>
+        <div class="controls">
+            <a class="button" href="/add_question"><span class="material-icons">add</span>Add Question</a>
+            <a class="button secondary" href="/logout"><span class="material-icons">logout</span>Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+    <h3>All Questions</h3>
+    <div class="questions-grid">
+        {% for q in questions %}
+        <div class="question-card">
+            <div class="q-top">
+                <div class="q-id">#{{ q[0] }}</div>
+                <form method="post" action="/delete_question/{{ q[0] }}" onsubmit="return confirm('Delete question {{ q[0] }}?');">
+                    <button type="submit" class="button delete"><span class="material-icons">delete</span></button>
+                </form>
+            </div>
+            <div class="q-text">{{ q[1] }}</div>
+            <ul class="options">
+                <li>{{ q[2] }}</li>
+                <li>{{ q[3] }}</li>
+                <li>{{ q[4] }}</li>
+                <li>{{ q[5] }}</li>
+            </ul>
+            <div class="answer">Answer: <strong>{{ q[6] }}</strong> <span class="small muted" style="float:right">Type: {{ q[7] or 'mcq' }} • Marks: {{ q[8] or 1 }}</span></div>
+        </div>
+        {% endfor %}
+    </div>
+    </div>
+
+    <h3 style="margin-top:20px">All Student Results</h3>
+    <div class="results-table">
+        <table style="width:100%;border-collapse:collapse">
+            <tr><th>Student</th><th>Score</th></tr>
+            {% for r in results %}
+            <tr>
+                <td>{{ r[0] }}</td>
+                <td>{{ r[1] }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <h3 style="margin-top:20px">Pending Essay Submissions</h3>
+    <div class="questions-grid">
+        {% for s in submissions %}
+        <div class="question-card submission-card">
+            <div class="q-top"><div class="q-id">Submission #{{ s[0] }}</div></div>
+            <div class="q-text">Question: {{ s[5] }}</div>
+            <div style="margin:8px 0">Answer: <div style="background:#fff;padding:10px;border-radius:8px;margin-top:6px;color:#102027">{{ s[3] }}</div></div>
+            <div>Max Marks: <strong>{{ s[6] }}</strong></div>
+            <form method="post" action="/grade_submission" class="grade-form">
+                <input type="hidden" name="submission_id" value="{{ s[0] }}">
+                <label>Give Marks:</label>
+                <input name="awarded_marks" type="number" min="0" max="{{ s[6] }}" style="width:90px;margin-left:8px">
+                <button class="button" type="submit">Save</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    </main>
+</body>
+</html>

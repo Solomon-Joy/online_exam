@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - Tuition Exam</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="container">
+        <h2>Master's Exam Portal</h2>
+        <div class="controls">
+            <a class="button secondary" href="/"><span class="material-icons">home</span>Home</a>
+            <a class="button" href="/register"><span class="material-icons">person_add</span>Register</a>
+        </div>
+    </header>
+
+    <main class="container">
+    <form method="post" class="panel" style="max-width:520px;">
+        <h2 style="margin-bottom:10px">Login</h2>
+        <div class="form-group">
+            <label class="label-icon"><span class="material-icons">person</span>Username</label>
+            <input name="username" placeholder="Username" required>
+        </div>
+        <div class="form-group">
+            <label class="label-icon"><span class="material-icons">lock</span>Password</label>
+            <input name="password" type="password" placeholder="Password" required>
+        </div>
+        <div class="form-group">
+            <label class="label-icon"><span class="material-icons">assignment_ind</span>Role</label>
+            <select name="role" required>
+                <option value="" disabled selected>Select Role</option>
+                <option value="admin">Admin</option>
+                <option value="student">Student</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <button class="button" type="submit"><span class="material-icons">login</span>Login</button>
+        </div>
+        <p style="margin-top:8px"><a href="/register">New Student? Register</a></p>
+    </form>
+    </main>
+</body>
+</html>
